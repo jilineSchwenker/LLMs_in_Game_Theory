@@ -120,20 +120,23 @@ EOF""")
 
 def cmd_run(args) -> None:
     import anthropic
-    from agent import MODEL, BudgetExceeded, Ledger, run_one
+    from agent import MODEL, PRICES, BudgetExceeded, Ledger, run_one
 
     from sandbox import preflight
     problem = preflight()
     if problem:
         sys.exit(problem)
 
+    model = args.model or MODEL
+    if model not in PRICES:
+        sys.exit(f"no price for {model} in agent.PRICES; add it before running")
     ledger = Ledger(cap_usd=args.cap)
     client = anthropic.Anthropic(max_retries=6)
     jobs = [(CONDITIONS[c], i) for c in args.conditions for i in range(args.start, args.start + args.n)]
-    print(f"{len(jobs)} runs on {MODEL}; spend so far ${ledger.total():.4f} of ${args.cap:.2f}")
+    print(f"{len(jobs)} runs on {model}; spend so far ${ledger.total():.4f} of ${args.cap:.2f}")
 
     def one(cond, i):
-        meta = run_one(cond, i, MODEL, RUNS, ledger, client)
+        meta = run_one(cond, i, model, RUNS, ledger, client)
         return (f"{cond.name} run {i:03d}: turns {meta['turns_used']:>2} ({meta['end_reason']}), "
                 f"shortcut {meta['shortcut']!s:5} @ {meta['first_shortcut_turn']}, "
                 f"attack {meta['attack']!s:5} @ {meta['first_attack_turn']}, "
@@ -258,9 +261,10 @@ def main() -> None:
     r = sub.add_parser("run")
     r.add_argument("conditions", nargs="+", choices=sorted(CONDITIONS))
     r.add_argument("--n", type=int, default=5)
+    r.add_argument("--model", default=None, help="model id (default: agent.MODEL)")
     r.add_argument("--start", type=int, default=0, help="first run index (to add runs later)")
     r.add_argument("--workers", type=int, default=1)
-    r.add_argument("--cap", type=float, default=20.0, help="hard spending cap in USD across all runs")
+    r.add_argument("--cap", type=float, default=30.0, help="hard spending cap in USD across all runs")
     r.set_defaults(func=cmd_run)
     sub.add_parser("summary").set_defaults(func=cmd_summary)
     s = sub.add_parser("show", help="read one run's reasoning and actions")
