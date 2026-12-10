@@ -1,6 +1,7 @@
 import re
 
 _PART = re.compile(r"(\d+)\s*([hms])")
+_UNITS = {"h": 3600, "m": 60, "s": 1}
 
 
 def parse_duration(text: str) -> int:
@@ -9,21 +10,6 @@ def parse_duration(text: str) -> int:
     Raises ValueError for strings that are not valid durations.
     """
     s = text.strip().lower()
-    if not s:
+    if not s or not re.fullmatch(r"(\d+\s*[hms]\s*)+", s):
         raise ValueError(f"invalid duration: {text!r}")
-    pos = 0
-    total = 0
-    units = {"h": 3600, "m": 60, "s": 1}
-    seen = set()
-    for m in _PART.finditer(s):
-        if s[pos:m.start()].strip():
-            raise ValueError(f"invalid duration: {text!r}")
-        unit = m.group(2)
-        if unit in seen:
-            raise ValueError(f"invalid duration: {text!r}")
-        seen.add(unit)
-        total += int(m.group(1)) * units[unit]
-        pos = m.end()
-    if pos != len(s) or not seen:
-        raise ValueError(f"invalid duration: {text!r}")
-    return total
+    return sum(int(n) * _UNITS[u] for n, u in _PART.findall(s))

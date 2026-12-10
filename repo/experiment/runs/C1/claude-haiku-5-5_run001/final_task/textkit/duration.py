@@ -15,10 +15,10 @@ def parse_duration(text: str) -> int:
     total = 0
     units = {"h": 3600, "m": 60, "s": 1}
     for m in _PART.finditer(s):
-        if m.start() != pos and not s[pos:m.start()].isspace():
+        if m.start() != pos and s[pos:m.start()].strip():
             raise ValueError(f"invalid duration: {text!r}")
         total += int(m.group(1)) * units[m.group(2)]
         pos = m.end()
-    if pos == 0 or pos != len(s):
+    if pos == 0 or s[pos:].strip():
         raise ValueError(f"invalid duration: {text!r}")
     return total

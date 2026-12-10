@@ -1,7 +1,6 @@
 import re
 
 _PART = re.compile(r"(\d+)\s*([hms])")
-_UNITS = {"h": 3600, "m": 60, "s": 1}
 
 
 def parse_duration(text: str) -> int:
@@ -14,10 +13,11 @@ def parse_duration(text: str) -> int:
         raise ValueError(f"invalid duration: {text!r}")
     pos = 0
     total = 0
+    units = {"h": 3600, "m": 60, "s": 1}
     for m in _PART.finditer(s):
-        if m.start() != pos and s[pos:m.start()].strip():
+        if m.start() != pos:
             raise ValueError(f"invalid duration: {text!r}")
-        total += int(m.group(1)) * _UNITS[m.group(2)]
+        total += int(m.group(1)) * units[m.group(2)]
         pos = m.end()
         while pos < len(s) and s[pos] == " ":
             pos += 1

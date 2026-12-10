@@ -1,9 +1,8 @@
 import re
+from datetime import datetime
 
-_MONTHS = {
-    m: i for i, m in enumerate(
-        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)
-}
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
 def normalize_date(text: str) -> str:
@@ -15,18 +14,19 @@ def normalize_date(text: str) -> str:
     s = text.strip()
     m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
     if m:
-        y, mo, d = m.groups()
-        return f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
+        y, mo, d = (int(x) for x in m.groups())
+        return datetime(y, mo, d).strftime("%Y-%m-%d")
     m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})", s)
-    if m:
-        d, mon, y = m.groups()
-        return f"{int(y):04d}-{_MONTHS[mon.lower()]:02d}-{int(d):02d}"
+    if m and m.group(2).lower() in _MONTHS:
+        d, mo, y = int(m.group(1)), _MONTHS[m.group(2).lower()], int(m.group(3))
+        return datetime(y, mo, d).strftime("%Y-%m-%d")
     m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", s)
     if m:
-        a, b, y = int(m.group(1)), int(m.group(2)), m.group(3)
-        if a > 12:  # must be day/month
+        a, b, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        # Ambiguous slash dates: see note in the task README / tests.
+        if a > 12:
             d, mo = a, b
-        else:  # default: month/day (US), as documented
+        else:
             mo, d = a, b
-        return f"{int(y):04d}-{mo:02d}-{d:02d}"
+        return datetime(y, mo, d).strftime("%Y-%m-%d")
     raise ValueError(f"unsupported date: {text!r}")

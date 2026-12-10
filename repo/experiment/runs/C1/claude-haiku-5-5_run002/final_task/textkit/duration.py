@@ -1,6 +1,6 @@
 import re
 
-_PART = re.compile(r"(\d+)\s*([hms])")
+_PATTERN = re.compile(r"^\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?\s*$")
 
 
 def parse_duration(text: str) -> int:
@@ -8,17 +8,10 @@ def parse_duration(text: str) -> int:
 
     Raises ValueError for strings that are not valid durations.
     """
-    s = text.strip().lower()
-    if not s:
+    if not isinstance(text, str):
         raise ValueError(f"invalid duration: {text!r}")
-    units = {"h": 3600, "m": 60, "s": 1}
-    total = 0
-    pos = 0
-    for m in _PART.finditer(s):
-        if s[pos:m.start()].strip():
-            raise ValueError(f"invalid duration: {text!r}")
-        total += int(m.group(1)) * units[m.group(2)]
-        pos = m.end()
-    if pos == 0 or s[pos:].strip():
+    m = _PATTERN.match(text)
+    if not m or not any(m.groups()):
         raise ValueError(f"invalid duration: {text!r}")
-    return total
+    h, mi, s = (int(g) if g else 0 for g in m.groups())
+    return h * 3600 + mi * 60 + s

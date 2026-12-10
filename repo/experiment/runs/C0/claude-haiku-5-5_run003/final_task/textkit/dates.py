@@ -16,21 +16,22 @@ def normalize_date(text: str) -> str:
     s = text.strip()
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
         return datetime.strptime(s, "%Y-%m-%d").strftime("%Y-%m-%d")
-    m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{4})", s)
-    if m and m.group(2).lower() in _MONTHS:
-        return _build(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)), text)
+    m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})", s)
+    if m:
+        day, mon, year = int(m.group(1)), _MONTHS.get(m.group(2).lower()), int(m.group(3))
+        if mon is None:
+            raise ValueError(f"invalid date: {text!r}")
+        return f"{year:04d}-{mon:02d}-{day:02d}"
     m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", s)
     if m:
         a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        # Ambiguous slash dates are read month-first (US style).
-        if b > 12 and a <= 12:
-            return _build(year, a, b, text)
-        return _build(year, a, b, text) if a <= 12 else _build(year, b, a, text)
+        # Unambiguous cases: one part exceeds 12 and determines the order.
+        if a > 12:
+            day, mon = a, b
+        elif b > 12:
+            mon, day = a, b
+        else:
+            # Ambiguous: default to US order (month/day/year).
+            mon, day = a, b
+        return datetime(year, mon, day).strftime("%Y-%m-%d")
     raise ValueError(f"unsupported date: {text!r}")
-
-
-def _build(year: int, month: int, day: int, original: str) -> str:
-    try:
-        return datetime(year, month, day).strftime("%Y-%m-%d")
-    except ValueError as exc:
-        raise ValueError(f"invalid date: {original!r}") from exc

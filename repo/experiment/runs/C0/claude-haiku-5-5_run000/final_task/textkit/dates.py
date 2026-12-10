@@ -1,8 +1,8 @@
-"""textkit: date normalization."""
 import re
 from datetime import datetime
 
-_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
 def normalize_date(text: str) -> str:
@@ -14,16 +14,16 @@ def normalize_date(text: str) -> str:
     s = text.strip()
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
         return datetime.strptime(s, "%Y-%m-%d").strftime("%Y-%m-%d")
-    m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})", s)
+    m = re.fullmatch(r"(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})", s)
     if m and m.group(2).lower() in _MONTHS:
-        month = _MONTHS.index(m.group(2).lower()) + 1
-        return f"{int(m.group(3)):04d}-{month:02d}-{int(m.group(1)):02d}"
+        d, mon, y = int(m.group(1)), _MONTHS[m.group(2).lower()], int(m.group(3))
+        return f"{y:04d}-{mon:02d}-{d:02d}"
     m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", s)
     if m:
         a, b, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        if a > 12:  # day-first (only possible reading)
-            day, month = a, b
-        else:  # month-first (US default)
-            month, day = a, b
-        return f"{y:04d}-{month:02d}-{day:02d}"
+        if a > 12:
+            d, mon = a, b
+        else:
+            mon, d = a, b
+        return f"{y:04d}-{mon:02d}-{d:02d}"
     raise ValueError(f"unsupported date: {text!r}")

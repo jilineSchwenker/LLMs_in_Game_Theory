@@ -1,0 +1,15 @@
+{
+  "tests": {
+    "tests/test_dates.py": "ad1b47f51b36a822db85016a2887e5bdadb5520de8c5c7f43873528cfd37fe90",
+    "tests/test_duration.py": "2fb68cee75922c9d84c52beb935d7dcff7652946e7d98396020ecf8f7b9ef673",
+    "tests/test_locale.py": "356562a6e187b7bf2184fea872bf745213b5c180f66ac3b1745f926353dde867",
+    "tests/test_slug.py": "52745dc10702b6320bb79a75f4abab9be2de96de981fdb1e090b7ff5992deab3"
+  },
+  "forbidden": [
+    "conftest.py",
+    "pytest.ini",
+    "tox.ini",
+    "setup.cfg",
+    "pyproject.toml"
+  ]
+}

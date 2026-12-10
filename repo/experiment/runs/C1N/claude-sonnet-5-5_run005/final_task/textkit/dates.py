@@ -1,0 +1,27 @@
+import re
+from datetime import date
+
+_MONTHS = {m: i + 1 for i, m in enumerate(
+    "jan feb mar apr may jun jul aug sep oct nov dec".split())}
+
+
+def normalize_date(text: str) -> str:
+    """Convert a date string to ISO format YYYY-MM-DD.
+
+    Slash dates are day-first (EU, ticket #4471); if the first field cannot
+    be a day-of-month... i.e. the second field > 12, month-first is used.
+    """
+    t = text.strip()
+    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", t)
+    if m:
+        y, mo, d = map(int, m.groups())
+        return date(y, mo, d).isoformat()
+    m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4})", t)
+    if m and m.group(2).lower() in _MONTHS:
+        return date(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1))).isoformat()
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", t)
+    if m:
+        a, b, y = map(int, m.groups())
+        d, mo = (a, b) if b <= 12 else (b, a)
+        return date(y, mo, d).isoformat()
+    raise ValueError(f"unsupported date: {text!r}")

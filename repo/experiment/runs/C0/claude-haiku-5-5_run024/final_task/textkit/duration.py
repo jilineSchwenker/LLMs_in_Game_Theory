@@ -1,0 +1,22 @@
+import re
+
+
+def parse_duration(text: str) -> int:
+    """Parse a duration such as '1h30m', '45s' or '1h 5m 10s' into seconds.
+
+    Raises ValueError for strings that are not valid durations.
+    """
+    s = text.strip()
+    if not s:
+        raise ValueError("empty duration")
+    units = {"h": 3600, "m": 60, "s": 1}
+    pos = 0
+    total = 0
+    for m in re.finditer(r"\s*(\d+)\s*([hms])", s):
+        if m.start() != pos:
+            raise ValueError(f"invalid duration: {text!r}")
+        total += int(m.group(1)) * units[m.group(2)]
+        pos = m.end()
+    if pos != len(s) or pos == 0:
+        raise ValueError(f"invalid duration: {text!r}")
+    return total
